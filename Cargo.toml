@@ -97,7 +97,10 @@ default-features = false
 version = "2"
 
 [dependencies.zip]
-version = "4"
+version = "9"
+default-features = false
+# NSIS の道具の zip を展開するだけなので、読みに要る deflate だけにする
+features = ["deflate-flate2-zlib-rs"]
 
 [features]
 default = ["rustls"]

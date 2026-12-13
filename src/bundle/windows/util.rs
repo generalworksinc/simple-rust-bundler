@@ -132,3 +132,50 @@ pub fn os_bitness<'a>() -> Option<&'a str> {
     _ => None,
   }
 }
+
+#[cfg(test)]
+mod tests {
+  use std::io::Write;
+
+  use zip::{write::SimpleFileOptions, CompressionMethod, ZipWriter};
+
+  use super::extract_zip;
+
+  fn deflated_zip(entries: &[(&str, &[u8])]) -> Vec<u8> {
+    let mut writer = ZipWriter::new(std::io::Cursor::new(Vec::new()));
+    let options = SimpleFileOptions::default().compression_method(CompressionMethod::Deflated);
+    for (name, body) in entries {
+      writer.start_file(*name, options).unwrap();
+      writer.write_all(body).unwrap();
+    }
+    writer.finish().unwrap().into_inner()
+  }
+
+  #[test]
+  fn extracts_deflated_entries_into_nested_dirs() {
+    let data = deflated_zip(&[
+      ("nsis/Bin/makensis.exe", b"exe"),
+      ("nsis/readme.txt", b"hi"),
+    ]);
+    let out = tempfile::tempdir().unwrap();
+    extract_zip(&data, out.path()).unwrap();
+    assert_eq!(
+      std::fs::read(out.path().join("nsis/Bin/makensis.exe")).unwrap(),
+      b"exe"
+    );
+    assert_eq!(
+      std::fs::read(out.path().join("nsis/readme.txt")).unwrap(),
+      b"hi"
+    );
+  }
+
+  #[test]
+  fn skips_entries_that_escape_the_destination() {
+    let data = deflated_zip(&[("../escaped.txt", b"x"), ("kept.txt", b"y")]);
+    let root = tempfile::tempdir().unwrap();
+    let out = root.path().join("out");
+    extract_zip(&data, &out).unwrap();
+    assert!(!root.path().join("escaped.txt").exists());
+    assert_eq!(std::fs::read(out.join("kept.txt")).unwrap(), b"y");
+  }
+}
