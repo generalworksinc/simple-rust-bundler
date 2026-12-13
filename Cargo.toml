@@ -24,7 +24,8 @@ name = "simple_bundler"
 path = "src/lib.rs"
 
 [dependencies]
-rpm = { version = "0.16", default-features = false, features = ["gzip-compression", "signature-pgp"] }
+# パッケージに署名しないので、署名の機能(pgp と、それが引く rsa など)は入れない
+rpm = { version = "0.30", default-features = false, features = ["payload", "gzip-compression"] }
 
 [dependencies.anyhow]
 version = "1.0"
@@ -97,7 +98,10 @@ default-features = false
 version = "2"
 
 [dependencies.zip]
-version = "4"
+version = "9"
+default-features = false
+# NSIS の道具の zip を展開するだけなので、読みに要る deflate だけにする
+features = ["deflate-flate2-zlib-rs"]
 
 [features]
 default = ["rustls"]
@@ -116,7 +120,7 @@ version = "0.9.0"
 version = "0.5"
 
 [target."cfg(target_os = \"linux\")".dependencies.md5]
-version = "0.7.0"
+version = "0.8"
 
 [target."cfg(target_os = \"macos\")".dependencies.icns]
 version = "0.1"

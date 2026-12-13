@@ -6,7 +6,6 @@ use super::super::common;
 use crate::Settings;
 use anyhow::Context;
 use log::info;
-use rpm::signature::pgp::{Signer, Verifier};
 use rpm::{self, Error as RPMError, Scriptlet};
 use std::path::Path;
 use std::path::PathBuf;
@@ -66,8 +65,8 @@ fn rpm_bundle(settings: &Settings) -> anyhow::Result<PathBuf, RPMError> {
     // "x86_64",
     settings.binary_arch(),
     settings.short_description(),
-  )
-  .compression(rpm::CompressionType::Gzip);
+  );
+  pkg_builder.using_config(rpm::BuildConfig::v4().compression(rpm::CompressionType::Gzip));
   // .with_file(
   //     "./awesome-config.toml",
   //     rpm::RPMFileOptions::new("/etc/awesome/config.toml").is_config(),
@@ -82,7 +81,7 @@ fn rpm_bundle(settings: &Settings) -> anyhow::Result<PathBuf, RPMError> {
   // }
   //package binary files
   for binary in settings.binaries() {
-    pkg_builder = pkg_builder.with_file(
+    pkg_builder.with_file(
       settings.binary_path(binary),
       //   rpm::RPMFileOptions::new(binary.src_path().unwrap()), // format!("/usr/bin/{}", binary.name())
       rpm::FileOptions::new(format!("/usr/bin/{}", binary.name())),
@@ -97,8 +96,7 @@ fn rpm_bundle(settings: &Settings) -> anyhow::Result<PathBuf, RPMError> {
     // };
     if path.is_file() {
       println!("{:?} -> {:?}", path, rpm_path);
-      pkg_builder =
-        pkg_builder.with_file(path, rpm::FileOptions::new(rpm_path.to_string_lossy()))?;
+      pkg_builder.with_file(path, rpm::FileOptions::new(rpm_path.to_string_lossy()))?;
       // common::copy_file(path, data_dir.join(rpm_path)).map_err(|e| RPMError::Nom(e.to_string()))?;
     } else {
       // let out_dir = data_dir.join(rpm_path);
@@ -111,7 +109,7 @@ fn rpm_bundle(settings: &Settings) -> anyhow::Result<PathBuf, RPMError> {
             entry_path.clone().to_string_lossy(),
             rpm_path.join(without_prefix).to_string_lossy()
           );
-          pkg_builder = pkg_builder.with_file(
+          pkg_builder.with_file(
             &entry_path,
             rpm::FileOptions::new(rpm_path.join(without_prefix).to_string_lossy()),
           )?;
@@ -151,13 +149,13 @@ fn rpm_bundle(settings: &Settings) -> anyhow::Result<PathBuf, RPMError> {
   // settings::rpm::pre_install_script(settings
   println!("test 5...................");
   if let Some(prerm_path) = settings.rpm().prerm_path.as_ref() {
-    pkg_builder = pkg_builder.pre_uninstall_script(Scriptlet::new(prerm_path));
+    pkg_builder.pre_uninstall_script(Scriptlet::new(prerm_path));
   }
   // set scripts(post inst)
   if let Some(postinst_path) = settings.rpm().postinst_path.as_ref() {
     let postinst_pathbuf = PathBuf::from(postinst_path);
     if let Ok(body) = std::fs::read_to_string(postinst_pathbuf.clone()) {
-      pkg_builder = pkg_builder.post_install_script(Scriptlet::new(body));
+      pkg_builder.post_install_script(Scriptlet::new(body));
     } else {
       return Err(RPMError::Nom(format!(
         "can't read {:?} postinst_path.",
@@ -169,7 +167,7 @@ fn rpm_bundle(settings: &Settings) -> anyhow::Result<PathBuf, RPMError> {
   if let Some(prerm_path) = settings.rpm().prerm_path.as_ref() {
     let prerm_pathbuf = PathBuf::from(prerm_path);
     if let Ok(body) = std::fs::read_to_string(prerm_pathbuf.clone()) {
-      pkg_builder = pkg_builder.pre_uninstall_script(Scriptlet::new(body));
+      pkg_builder.pre_uninstall_script(Scriptlet::new(body));
     } else {
       return Err(RPMError::Nom(format!(
         "can't read {:?} postinst_path.",
@@ -178,7 +176,7 @@ fn rpm_bundle(settings: &Settings) -> anyhow::Result<PathBuf, RPMError> {
     }
   }
   if let Some(copyright) = settings.copyright_string() {
-    pkg_builder = pkg_builder.vendor(copyright);
+    pkg_builder.vendor(copyright);
   }
   println!("test 6...................");
   let pkg = pkg_builder
