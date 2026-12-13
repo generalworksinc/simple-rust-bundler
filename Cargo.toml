@@ -24,7 +24,8 @@ name = "simple_bundler"
 path = "src/lib.rs"
 
 [dependencies]
-rpm = { version = "0.16", default-features = false, features = ["gzip-compression", "signature-pgp"] }
+# パッケージに署名しないので、署名の機能(pgp と、それが引く rsa など)は入れない
+rpm = { version = "0.30", default-features = false, features = ["payload", "gzip-compression"] }
 
 [dependencies.anyhow]
 version = "1.0"
